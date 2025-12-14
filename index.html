@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>あなたには絶対この作品！007診断</title>
+
+<style>
+:root{
+  --bg:#0b0f17;
+  --card:rgba(18,24,38,0.85);
+  --text:rgba(255,255,255,0.97);
+  --muted:rgba(255,255,255,0.80);
+  --line:rgba(255,255,255,0.18);
+  --accent:#e11d48;
+  --shadow:0 18px 50px rgba(0,0,0,0.35);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans JP",sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  overflow-x:hidden;
+}
+.bg{
+  position:fixed;
+  inset:0;
+  z-index:-2;
+  background:
+    linear-gradient(180deg,rgba(0,0,0,0.35),rgba(0,0,0,0.55)),
+    url("https://commons.wikimedia.org/wiki/Special:FilePath/Daniel%20Craig%20-%20James%20Bond%20(48707836782).jpg?width=1600");
+  background-size:cover;
+  background-position:center;
+}
+.app{
+  width:min(980px,calc(100% - 28px));
+  margin:28px auto 60px;
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:22px;
+  box-shadow:var(--shadow);
+  padding:20px;
+}
+h1{margin-top:0}
+.question{
+  font-size:20px;
+  font-weight:700;
+}
+.counter{
+  margin-bottom:10px;
+  color:var(--muted);
+}
+.choices{
+  margin-top:14px;
+  display:grid;
+  gap:10px;
+}
+.choice{
+  padding:14px;
+  border-radius:18px;
+  background:rgba(255,255,255,0.08);
+  border:1px solid var(--line);
+  cursor:pointer;
+  transition:0.15s;
+}
+.choice:hover{
+  background:rgba(255,255,255,0.18);
+  transform:translateY(-1px);
+}
+.hidden{display:none}
+
+/* result */
+.result-title{
+  font-size:22px;
+  margin:10px 0;
+}
+.result-text{
+  line-height:1.8;
+  white-space:pre-wrap;
+}
+.gallery{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:10px;
+  margin-top:16px;
+}
+.gallery img{
+  width:100%;
+  border-radius:14px;
+}
+@media(max-width:800px){
+  .gallery{grid-template-columns:repeat(2,1fr)}
+}
+
+/* gun barrel wipe */
+#wipe{
+  position:fixed;
+  inset:0;
+  background:black;
+  z-index:50;
+  pointer-events:none;
+  clip-path:circle(0% at 50% 50%);
+  transition:clip-path 1.2s ease-in-out;
+}
+#wipe.show{
+  clip-path:circle(150% at 50% 50%);
+}
+</style>
+</head>
+
+<body>
+<div class="bg"></div>
+<div id="wipe"></div>
+
+<div class="app">
+  <div class="card" id="quiz">
+    <h1>あなたには絶対この作品！007診断</h1>
+    <div class="counter" id="counter"></div>
+    <div class="question" id="question"></div>
+    <div class="choices" id="choices"></div>
+  </div>
+
+  <div class="card hidden" id="result">
+    <div id="resultType"></div>
+    <div class="result-title" id="resultTitle"></div>
+    <div class="result-text" id="resultText"></div>
+    <div class="gallery" id="gallery"></div>
+    <button onclick="location.reload()">もう一回やる</button>
+  </div>
+</div>
+
+<script>
+const questions=[
+ {q:"映画に一番求めるものは？",t:"love"},
+ {q:"主人公に必要だと思う資質は？",t:"hard"},
+ {q:"映像美はどれくらい重要？",t:"scale"},
+ {q:"洒落た会話は好き？",t:"smart"},
+ {q:"恋愛要素は？",t:"love"},
+ {q:"リアルな痛み描写は？",t:"hard"},
+ {q:"スケール感は？",t:"scale"},
+ {q:"スマートさは？",t:"smart"},
+ {q:"感情移入するのは？",t:"love"},
+ {q:"ボンド像で一番近いのは？",t:"hard"}
+];
+
+const choices=[
+ {t:"とても重要",w:2},
+ {t:"まあまあ",w:1},
+ {t:"どちらでも",w:0},
+ {t:"不要",w:-1}
+];
+
+const results={
+ love:{
+  type:"純愛ストーリータイプ",
+  title:"007 The Living Daylights",
+  text:"あなたは派手な勝利よりも、心の温度を大切にするタイプです。The Living Daylights は、任務という冷たい世界の中で、人を想う気持ちが静かに浮かび上がる作品です。銃声や爆発よりも、沈黙や視線が物語を進め、守るために選ぶ決断が胸に残ります。恋愛は装飾ではなく動機として存在し、ボンドの人間性が際立つ構成です。観終えたあと、強さとは何かを自分に問い直す、余韻の深い一本になるでしょう。",
+  imgs:[
+   "https://commons.wikimedia.org/wiki/Special:FilePath/Timothy%20Dalton%201987.jpg?width=800",
+   "https://commons.wikimedia.org/wiki/Special:FilePath/Gisteravond%20premi%C3%A8re%20James%20Bondfilm%20The%20Living%20Daylights.jpg?width=800",
+   "https://commons.wikimedia.org/wiki/Special:FilePath/James%20Bond%20Aston%20Martin%20DB5.jpg?width=800",
+   "https://commons.wikimedia.org/wiki/Special:FilePath/Sean%20Connery%20as%20James%20Bond%20(1971).jpg?width=800",
+   "https://commons.wikimedia.org/wiki/Special:FilePath/Timothy%20Dalton%20as%20James%20Bond.jpg?width=800"
+  ]
+ },
+ hard:{
+  type:"硬派リアルタイプ",
+  title:"007 Casino Royale",
+  text:"あなたは勝利の裏にある代償や痛みまで含めて物語を受け取るタイプです。Casino Royale は、ボンドが英雄になる前の未完成な姿を描き、選択の重さを真正面から突きつけます。アクションは激しく、しかし感情は抑制され、覚悟が積み重なっていく構成です。恋もまた試練として存在し、甘さはありません。強さとは耐えることだと感じさせる、密度の高い一作です。",
+  imgs:[
+   "https://commons.wikimedia.org/wiki/Special:FilePath/Daniel%20Craig%20-%20James%20Bond%20(48707836782).jpg?width=800",
+   "https://commons.wikimedia.org/wiki/Special:FilePath/Daniel%20Craig%20Casino%20Royale.jpg?width=800",
+   "https://commons.wikimedia.org/wiki/Special:FilePath/Aston%20Martin%20DBS%20Casino%20Royale.jpg?width=800",
+   "https://commons.wikimedia.org/wiki/Special:FilePath/James%20Bond%20gunbarrel.jpg?width=800",
+   "https://commons.wikimedia.org/wiki/Special:FilePath/Daniel%20Craig%20Spectre%20premiere.jpg?width=800"
+  ]
+ }
+};
+
+let idx=0;
+let score={love:0,hard:0,scale:0,smart:0};
+
+const qEl=document.getElementById("question");
+const cEl=document.getElementById("choices");
+const counter=document.getElementById("counter");
+
+function render(){
+ counter.textContent=`Q${idx+1} / 10`;
+ qEl.textContent=questions[idx].q;
+ cEl.innerHTML="";
+ choices.forEach(c=>{
+  const d=document.createElement("div");
+  d.className="choice";
+  d.textContent=c.t;
+  d.onclick=()=>{
+    score[questions[idx].t]+=c.w;
+    idx++;
+    idx<questions.length?render():showResult();
+  };
+  cEl.appendChild(d);
+ });
+}
+
+function showResult(){
+ document.getElementById("wipe").classList.add("show");
+ setTimeout(()=>{
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+
+  const key=Object.keys(score).sort((a,b)=>score[b]-score[a])[0];
+  const r=results[key]||results.love;
+
+  document.getElementById("resultType").textContent=r.type;
+  document.getElementById("resultTitle").textContent=r.title;
+  document.getElementById("resultText").textContent=r.text;
+
+  const g=document.getElementById("gallery");
+  r.imgs.forEach(i=>{
+    const img=document.createElement("img");
+    img.src=i;
+    g.appendChild(img);
+  });
+ },800);
+}
+
+render();
+</script>
+</body>
+</html>
